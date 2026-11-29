@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { ProjectData } from './types';
-import { calculateRoomCost, getEffectivePrice, getGroupedMaterials } from './utils';
+import { calculateRoomCost, getEffectivePrice, getGroupedMaterials, getEffectivePlywoodAdhesive } from './utils';
 
 export function exportProjectToXLSX(project: ProjectData) {
   const wb = XLSX.utils.book_new();
@@ -479,8 +479,7 @@ export function exportProjectToXLSX(project: ProjectData) {
 
     // 7. Synthetic Resin Adhesive
     if (rCost.totalAdhesiveQty > 0) {
-      const pBoxAdh = totalPSht > 0 ? (pBoxSht / totalPSht) * (room.adhesiveQty || totalPSht) : 0;
-      const pFrameAdh = totalPSht > 0 ? (pFrameSht / totalPSht) * (room.adhesiveQty || totalPSht) : 0;
+      const { boxQty: pBoxAdh, frameQty: pFrameAdh } = getEffectivePlywoodAdhesive(room);
       const mBoxAdh = totalMSht > 0 ? (mBoxSht / totalMSht) * (room.mdfAdhesiveQty || totalMSht) : 0;
       const mFrameAdh = totalMSht > 0 ? (mFrameSht / totalMSht) * (room.mdfAdhesiveQty || totalMSht) : 0;
       addDetailRow("Adhesive - Plywood Box", "Materials", pBoxAdh, "kg", adhesivePrice, rCost.pBoxAdhesiveCost);

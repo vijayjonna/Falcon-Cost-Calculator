@@ -4,7 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 
-const ASSET_MIGRATION_KEY = 'falcon_blueprint_icon_v4';
+const ASSET_MIGRATION_KEY = 'falcon_blueprint_icon_v5';
 
 async function forceMobileCacheRefreshOnce(): Promise<boolean> {
   try {

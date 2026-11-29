@@ -1,5 +1,6 @@
 import React from 'react';
 import { RoomData } from '../types';
+import { getEffectivePlywoodAdhesive } from '../utils';
 
 const SQFT_PER_SHEET = 32;
 
@@ -16,6 +17,17 @@ export const PlywoodTab: React.FC<PlywoodTabProps> = ({
   isDarkMode,
   currency = '₹',
 }) => {
+  const {
+    boxQty: plyBoxAdhesive,
+    frameQty: plyFrameAdhesive,
+    totalQty: totalPlyAdhesive,
+    isBoxCustom: isPlyBoxAdhesiveCustom,
+    isFrameCustom: isPlyFrameAdhesiveCustom,
+  } = getEffectivePlywoodAdhesive(activeRoom);
+
+  const pBoxSheets = activeRoom.plywoodBoxSheets || 0;
+  const pFrameSheets = activeRoom.plywoodFrameSheets || 0;
+
   return (
     <div className="space-y-4">
       {/* Plywood - A */}
@@ -39,7 +51,17 @@ export const PlywoodTab: React.FC<PlywoodTabProps> = ({
                 min="0"
                 step="0.1"
                 value={activeRoom.plywoodBoxSheets || 0}
-                onChange={(e) => handleUpdateRoom(activeRoom.id, { plywoodBoxSheets: Math.max(0, Number(e.target.value)) })}
+                onChange={(e) => {
+                  const val = Math.max(0, Number(e.target.value));
+                  const followBoxAdhesive =
+                    !isPlyBoxAdhesiveCustom || activeRoom.plywoodBoxAdhesiveQty === pBoxSheets;
+                  const nextBoxAdhesive = followBoxAdhesive ? val : plyBoxAdhesive;
+                  handleUpdateRoom(activeRoom.id, {
+                    plywoodBoxSheets: val,
+                    ...(followBoxAdhesive ? { plywoodBoxAdhesiveQty: undefined } : {}),
+                    adhesiveQty: Number((nextBoxAdhesive + plyFrameAdhesive).toFixed(2)),
+                  });
+                }}
                 className={`w-full border rounded text-center text-xs font-bold py-1.5 ${isDarkMode ? 'bg-slate-850 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'}`}
               />
             </div>
@@ -58,7 +80,17 @@ export const PlywoodTab: React.FC<PlywoodTabProps> = ({
                 min="0"
                 step="0.1"
                 value={activeRoom.plywoodFrameSheets || 0}
-                onChange={(e) => handleUpdateRoom(activeRoom.id, { plywoodFrameSheets: Math.max(0, Number(e.target.value)) })}
+                onChange={(e) => {
+                  const val = Math.max(0, Number(e.target.value));
+                  const followFrameAdhesive =
+                    !isPlyFrameAdhesiveCustom || activeRoom.plywoodFrameAdhesiveQty === pFrameSheets;
+                  const nextFrameAdhesive = followFrameAdhesive ? val : plyFrameAdhesive;
+                  handleUpdateRoom(activeRoom.id, {
+                    plywoodFrameSheets: val,
+                    ...(followFrameAdhesive ? { plywoodFrameAdhesiveQty: undefined } : {}),
+                    adhesiveQty: Number((plyBoxAdhesive + nextFrameAdhesive).toFixed(2)),
+                  });
+                }}
                 className={`w-full border rounded text-center text-xs font-bold py-1.5 ${isDarkMode ? 'bg-slate-850 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'}`}
               />
             </div>
@@ -444,22 +476,108 @@ export const PlywoodTab: React.FC<PlywoodTabProps> = ({
         </h4>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {/* Plywood Adhesive */}
-          <div className={`p-3 rounded-lg border ${isDarkMode ? 'bg-slate-900 border-slate-850' : 'bg-white border-slate-200'} space-y-1`}>
-            <div className="flex justify-between mb-1">
-              <label className={`text-[11px] font-bold ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>Plywood Adhesive (kg)</label>
-              <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${isDarkMode ? 'text-slate-300 bg-slate-800 border-slate-700' : 'text-slate-700 bg-slate-100 border-slate-200'}`}>
-                Ply require: {((activeRoom.plywoodBoxSheets || 0) + (activeRoom.plywoodFrameSheets || 0)).toFixed(1)} kg
+          {/* Plywood Adhesive (Box & Frame separate entries depending on Ply sheets) */}
+          <div className={`p-3 rounded-lg border ${isDarkMode ? 'bg-slate-900 border-slate-850' : 'bg-white border-slate-200'} space-y-2`}>
+            <div className="flex justify-between items-center border-b pb-1">
+              <label className={`text-[11px] font-bold ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>
+                Plywood Adhesive (kg)
+              </label>
+              <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded border ${isDarkMode ? 'bg-slate-800 text-slate-300 border-slate-700' : 'bg-slate-100 text-slate-800 border-slate-200'}`}>
+                Total: {totalPlyAdhesive.toFixed(1)} kg
               </span>
             </div>
-            <input
-              type="number"
-              min="0"
-              step="0.1"
-              value={activeRoom.adhesiveQty !== undefined ? activeRoom.adhesiveQty : ((activeRoom.plywoodBoxSheets || 0) + (activeRoom.plywoodFrameSheets || 0))}
-              onChange={(e) => handleUpdateRoom(activeRoom.id, { adhesiveQty: Math.max(0, Number(e.target.value)) })}
-              className={`w-full text-center text-xs font-bold py-1 border rounded ${isDarkMode ? 'bg-slate-850 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'}`}
-            />
+
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-1">
+                  <label className={`text-[10px] font-bold block ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                    Adhesive Box (kg)
+                  </label>
+                  {isPlyBoxAdhesiveCustom && plyBoxAdhesive !== pBoxSheets ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleUpdateRoom(activeRoom.id, {
+                          plywoodBoxAdhesiveQty: undefined,
+                          adhesiveQty: Number((pBoxSheets + plyFrameAdhesive).toFixed(2)),
+                        })
+                      }
+                      title="Reset to Box Plywood sheets"
+                      className={`text-[9px] font-bold px-1 rounded border transition-colors ${
+                        isDarkMode
+                          ? 'text-blue-300 bg-blue-950/50 border-blue-800/70 hover:bg-blue-900/60'
+                          : 'text-[#134d9c] bg-blue-50 border-blue-200 hover:bg-blue-100'
+                      }`}
+                    >
+                      Ply: {pBoxSheets.toFixed(1)}
+                    </button>
+                  ) : (
+                    <span className={`text-[9px] font-semibold ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                      Ply: {pBoxSheets.toFixed(1)}
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={plyBoxAdhesive}
+                  onChange={(e) => {
+                    const val = Math.max(0, Number(e.target.value));
+                    handleUpdateRoom(activeRoom.id, {
+                      plywoodBoxAdhesiveQty: val,
+                      adhesiveQty: Number((val + plyFrameAdhesive).toFixed(2)),
+                    });
+                  }}
+                  className={`w-full text-center text-xs font-bold py-1 border rounded ${isDarkMode ? 'bg-slate-850 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'}`}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-1">
+                  <label className={`text-[10px] font-bold block ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                    Adhesive Frame (kg)
+                  </label>
+                  {isPlyFrameAdhesiveCustom && plyFrameAdhesive !== pFrameSheets ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleUpdateRoom(activeRoom.id, {
+                          plywoodFrameAdhesiveQty: undefined,
+                          adhesiveQty: Number((plyBoxAdhesive + pFrameSheets).toFixed(2)),
+                        })
+                      }
+                      title="Reset to Frame Plywood sheets"
+                      className={`text-[9px] font-bold px-1 rounded border transition-colors ${
+                        isDarkMode
+                          ? 'text-blue-300 bg-blue-950/50 border-blue-800/70 hover:bg-blue-900/60'
+                          : 'text-[#134d9c] bg-blue-50 border-blue-200 hover:bg-blue-100'
+                      }`}
+                    >
+                      Ply: {pFrameSheets.toFixed(1)}
+                    </button>
+                  ) : (
+                    <span className={`text-[9px] font-semibold ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                      Ply: {pFrameSheets.toFixed(1)}
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={plyFrameAdhesive}
+                  onChange={(e) => {
+                    const val = Math.max(0, Number(e.target.value));
+                    handleUpdateRoom(activeRoom.id, {
+                      plywoodFrameAdhesiveQty: val,
+                      adhesiveQty: Number((plyBoxAdhesive + val).toFixed(2)),
+                    });
+                  }}
+                  className={`w-full text-center text-xs font-bold py-1 border rounded ${isDarkMode ? 'bg-slate-850 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'}`}
+                />
+              </div>
+            </div>
           </div>
 
           {/* Other Hardware (Box and Shutter) */}

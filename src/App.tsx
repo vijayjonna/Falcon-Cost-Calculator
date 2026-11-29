@@ -146,6 +146,8 @@ const INITIAL_PROJECT_STATE: ProjectData = {
       mdfBoxCFT: 0,
       mdfFrameSqFt: 0,
       adhesiveQty: 0,
+      plywoodBoxAdhesiveQty: undefined,
+      plywoodFrameAdhesiveQty: undefined,
       mdfAdhesiveQty: 0,
       priceOverrides: {
         plywood: undefined,
@@ -207,6 +209,8 @@ const NEW_ROOM_DEFAULT = (index: number): RoomData => ({
   mdfBoxCFT: 0,
   mdfFrameSqFt: 0,
   adhesiveQty: 0,
+  plywoodBoxAdhesiveQty: undefined,
+  plywoodFrameAdhesiveQty: undefined,
   mdfAdhesiveQty: 0,
   priceOverrides: {
     plywood: undefined,
@@ -2093,7 +2097,7 @@ export default function App() {
               <span className={`text-[9px] font-bold uppercase tracking-wider block ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Adhesive</span>
               <div>
                 <span className="text-xl font-extrabold tracking-tight block mt-1">
-                  {totals.adhesiveQty} <span className="text-[11px] font-bold text-slate-450">Kg</span>
+                  {Number(totals.adhesiveQty.toFixed(1))} <span className="text-[11px] font-bold text-slate-450">Kg</span>
                 </span>
                 <span className="text-[9px] font-semibold text-slate-400 block">Synthetic resin</span>
               </div>
@@ -2181,7 +2185,7 @@ export default function App() {
                           </div>
                         )}
                         <div className="flex justify-between text-slate-500 dark:text-slate-400">
-                          <span>• Synthetic Resin Adhesive (1 kg/sheet * price)</span>
+                          <span>• Box Adhesive (from E)</span>
                           <span className="font-bold text-slate-700 dark:text-slate-200">
                             {formatCurrency(totals.pBoxAdhesiveCost, project.currency)}
                           </span>
@@ -2256,7 +2260,7 @@ export default function App() {
                           </div>
                         )}
                         <div className="flex justify-between text-slate-500 dark:text-slate-400">
-                          <span>• Synthetic Resin Adhesive (1 kg/sheet * price)</span>
+                          <span>• Frame Adhesive (from E)</span>
                           <span className="font-bold text-slate-700 dark:text-slate-200">
                             {formatCurrency(totals.pFrameAdhesiveCost, project.currency)}
                           </span>
@@ -2463,7 +2467,7 @@ export default function App() {
                         <div className="text-indigo-500 font-bold dark:text-indigo-400">• Louvers: {room.louversPanels} panels</div>
                       )}
                       {costs.totalAdhesiveQty > 0 && (
-                        <div>• Adhesive: {costs.totalAdhesiveQty} kg</div>
+                        <div>• Adhesive: {Number(costs.totalAdhesiveQty.toFixed(1))} kg</div>
                       )}
                     </td>
                     <td className={`p-3 text-right font-bold ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>

@@ -190,6 +190,8 @@ export interface RoomData {
 
   // E - Addon quantities
   adhesiveQty: number;
+  plywoodBoxAdhesiveQty?: number;
+  plywoodFrameAdhesiveQty?: number;
   mdfAdhesiveQty?: number;
 
   // Other Hardware direct currency inputs (Box & Shutter/Frame)

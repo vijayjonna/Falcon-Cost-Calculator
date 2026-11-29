@@ -5,31 +5,31 @@
   "description": "Calculate custom interior project expenses room by room, with precise MDF/plywood, laminate, louvers, hardware, and separate box/frame labor cost estimates and per-room pricing overrides.",
   "icons": [
     {
-      "src": "/falcon-icon-144.png",
+      "src": "/falcon-v5-144.png",
       "sizes": "144x144",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/falcon-icon-192.png",
+      "src": "/falcon-v5-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/falcon-icon-256.png",
+      "src": "/falcon-v5-256.png",
       "sizes": "256x256",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/falcon-icon-512.png",
+      "src": "/falcon-v5-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/falcon-maskable-512.png",
+      "src": "/falcon-v5-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

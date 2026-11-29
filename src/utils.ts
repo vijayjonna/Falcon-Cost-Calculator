@@ -12,6 +12,65 @@ export function getEffectivePrice(
   return globalPrices[itemKey] ?? DEFAULT_PRICES[itemKey].defaultPrice;
 }
 
+/**
+ * Resolves effective Plywood Box and Frame adhesive quantities (kg).
+ * By default each tracks the corresponding plywood sheet count entered in Section A (1 kg / sheet),
+ * while supporting independent manual edits for Box and Frame in Section E and legacy single-value projects.
+ */
+export function getEffectivePlywoodAdhesive(room: RoomData): {
+  boxQty: number;
+  frameQty: number;
+  totalQty: number;
+  isBoxCustom: boolean;
+  isFrameCustom: boolean;
+} {
+  const pBoxSheets = Math.max(0, room.plywoodBoxSheets || 0);
+  const pFrameSheets = Math.max(0, room.plywoodFrameSheets || 0);
+  const totalPlywoodSheets = pBoxSheets + pFrameSheets;
+
+  const hasExplicitBox =
+    room.plywoodBoxAdhesiveQty !== undefined &&
+    room.plywoodBoxAdhesiveQty !== null &&
+    Number.isFinite(room.plywoodBoxAdhesiveQty);
+  const hasExplicitFrame =
+    room.plywoodFrameAdhesiveQty !== undefined &&
+    room.plywoodFrameAdhesiveQty !== null &&
+    Number.isFinite(room.plywoodFrameAdhesiveQty);
+
+  const hasLegacyCustomTotal =
+    !hasExplicitBox &&
+    !hasExplicitFrame &&
+    room.adhesiveQty !== undefined &&
+    room.adhesiveQty !== null &&
+    Number.isFinite(room.adhesiveQty) &&
+    room.adhesiveQty > 0 &&
+    room.adhesiveQty !== totalPlywoodSheets;
+
+  let boxQty: number;
+  let frameQty: number;
+
+  if (hasLegacyCustomTotal) {
+    if (totalPlywoodSheets > 0) {
+      boxQty = Number(((pBoxSheets / totalPlywoodSheets) * room.adhesiveQty).toFixed(2));
+      frameQty = Number(((pFrameSheets / totalPlywoodSheets) * room.adhesiveQty).toFixed(2));
+    } else {
+      boxQty = Math.max(0, room.adhesiveQty);
+      frameQty = 0;
+    }
+  } else {
+    boxQty = hasExplicitBox ? Math.max(0, room.plywoodBoxAdhesiveQty!) : pBoxSheets;
+    frameQty = hasExplicitFrame ? Math.max(0, room.plywoodFrameAdhesiveQty!) : pFrameSheets;
+  }
+
+  return {
+    boxQty,
+    frameQty,
+    totalQty: Number((boxQty + frameQty).toFixed(2)),
+    isBoxCustom: hasExplicitBox,
+    isFrameCustom: hasExplicitFrame,
+  };
+}
+
 export interface RoomCostBreakdown {
   plywoodCost: number;
   mdfCost: number;
@@ -193,10 +252,14 @@ export function calculateRoomCost(
     : (room.handle9Qty || 0);
   const handle9InchCost = calculatedHandle9Qty * handle9InchPrice;
 
-  // E - Addon Adhesive: 1kg for 1 plywood/MDF sheet used, with separate quantities configured
-  const actualPlywoodAdhesiveQty = room.adhesiveQty !== undefined ? room.adhesiveQty : totalPlywoodSheets;
+  // E - Addon Adhesive: Box & Frame separate entries for Plywood (defaulting to ply sheets entered) + MDF adhesive
+  const {
+    boxQty: actualPlywoodBoxAdhesiveQty,
+    frameQty: actualPlywoodFrameAdhesiveQty,
+    totalQty: actualPlywoodAdhesiveQty,
+  } = getEffectivePlywoodAdhesive(room);
   const actualMdfAdhesiveQty = room.mdfAdhesiveQty !== undefined ? room.mdfAdhesiveQty : totalMdfSheets;
-  const totalAdhesiveQty = actualPlywoodAdhesiveQty + actualMdfAdhesiveQty;
+  const totalAdhesiveQty = Number((actualPlywoodAdhesiveQty + actualMdfAdhesiveQty).toFixed(2));
   const adhesiveCost = totalAdhesiveQty * adhesivePrice;
 
   // Separated Labor costs (calculated individually for box and frame, box in CFT, frame in SqFt)
@@ -251,9 +314,9 @@ export function calculateRoomCost(
   const mBoxHandle9Cost = room.mdfBoxHandle9Qty !== undefined ? mBoxHandle9Qty * handle9InchPrice : 0;
   const mFrameHandle9Cost = room.mdfFrameHandle9Qty !== undefined ? mFrameHandle9Qty * handle9InchPrice : handle9InchCost * mdfFrameRatio;
 
-  // Adhesive cost (separated for plywood and MDF, proportionally distributed)
-  const pBoxAdhesiveCost = totalPlywoodSheets > 0 ? ((room.plywoodBoxSheets || 0) / totalPlywoodSheets) * actualPlywoodAdhesiveQty * adhesivePrice : 0;
-  const pFrameAdhesiveCost = totalPlywoodSheets > 0 ? ((room.plywoodFrameSheets || 0) / totalPlywoodSheets) * actualPlywoodAdhesiveQty * adhesivePrice : 0;
+  // Adhesive cost (direct separate Box & Frame quantities for Plywood; proportional for MDF)
+  const pBoxAdhesiveCost = actualPlywoodBoxAdhesiveQty * adhesivePrice;
+  const pFrameAdhesiveCost = actualPlywoodFrameAdhesiveQty * adhesivePrice;
   const mdfBoxAdhesiveCost = totalMdfSheets > 0 ? ((room.mdfBoxSheets || 0) / totalMdfSheets) * actualMdfAdhesiveQty * adhesivePrice : 0;
   const mdfFrameAdhesiveCost = totalMdfSheets > 0 ? ((room.mdfFrameSheets || 0) / totalMdfSheets) * actualMdfAdhesiveQty * adhesivePrice : 0;
 
@@ -608,12 +671,17 @@ const ITEM_KEYS_TO_GROUP: { key: PriceItemKey; label: string; unit: string; getQ
     label: 'Synthetic Resin Adhesive',
     unit: 'kg',
     getQtyAndCost: (room, rate) => {
-      const totalPlywoodSheets = (room.plywoodBoxSheets || 0) + (room.plywoodFrameSheets || 0);
       const totalMdfSheets = (room.mdfBoxSheets || 0) + (room.mdfFrameSheets || 0);
-      const pQty = room.adhesiveQty !== undefined ? room.adhesiveQty : totalPlywoodSheets;
+      const { boxQty: pBoxQty, frameQty: pFrameQty, totalQty: pQty } = getEffectivePlywoodAdhesive(room);
       const mQty = room.mdfAdhesiveQty !== undefined ? room.mdfAdhesiveQty : totalMdfSheets;
-      const qty = pQty + mQty;
-      return { qty, cost: qty * rate };
+      const qty = Number((pQty + mQty).toFixed(2));
+      return {
+        qty,
+        cost: qty * rate,
+        details: qty > 0
+          ? `${qty.toFixed(1)} kg (Ply: ${pBoxQty.toFixed(1)} Box, ${pFrameQty.toFixed(1)} Frame${mQty > 0 ? `, MDF: ${mQty.toFixed(1)}` : ''})`
+          : undefined
+      };
     }
   },
   {

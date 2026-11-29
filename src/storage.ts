@@ -43,6 +43,8 @@ export const DEFAULT_ROOM = (id: string = 'room-1', name: string = 'Estimation A
   mdfBoxCFT: 0,
   mdfFrameSqFt: 0,
   adhesiveQty: 0,
+  plywoodBoxAdhesiveQty: undefined,
+  plywoodFrameAdhesiveQty: undefined,
   mdfAdhesiveQty: 0,
   plywoodBoxOtherHardwareCost: 0,
   plywoodFrameOtherHardwareCost: 0,

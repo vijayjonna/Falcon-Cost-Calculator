@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { RoomData, PriceItemKey } from '../types';
-import { calculateRoomCost, getEffectivePrice, formatCurrency } from '../utils';
+import { calculateRoomCost, getEffectivePrice, formatCurrency, getEffectivePlywoodAdhesive } from '../utils';
 import { Layers, Box, DoorClosed, CheckCircle2, PackageCheck, Hammer, Sparkles, Ruler } from 'lucide-react';
 
 interface ScopeItem {
@@ -296,10 +296,8 @@ export const CostCalculationSheet: React.FC<CostCalculationSheetProps> = ({
     : (room.handle9Qty || 0);
 
   // Adhesives
-  const actualPlywoodAdhesiveQty = room.adhesiveQty !== undefined ? room.adhesiveQty : totalPlywoodSheets;
+  const { boxQty: pBoxAdhesiveQty, frameQty: pFrameAdhesiveQty } = getEffectivePlywoodAdhesive(room);
   const actualMdfAdhesiveQty = room.mdfAdhesiveQty !== undefined ? room.mdfAdhesiveQty : totalMdfSheets;
-  const pBoxAdhesiveQty = totalPlywoodSheets > 0 ? (pBoxSheets / totalPlywoodSheets) * actualPlywoodAdhesiveQty : 0;
-  const pFrameAdhesiveQty = totalPlywoodSheets > 0 ? (pFrameSheets / totalPlywoodSheets) * actualPlywoodAdhesiveQty : 0;
   const mBoxAdhesiveQty = totalMdfSheets > 0 ? (mBoxSheets / totalMdfSheets) * actualMdfAdhesiveQty : 0;
   const mFrameAdhesiveQty = totalMdfSheets > 0 ? (mFrameSheets / totalMdfSheets) * actualMdfAdhesiveQty : 0;
 
@@ -322,6 +320,7 @@ export const CostCalculationSheet: React.FC<CostCalculationSheetProps> = ({
     pBoxHandle6 > 0 ||
     pBoxHandle9 > 0 ||
     (room.plywoodBoxOtherHardwareCost || 0) > 0 ||
+    pBoxAdhesiveQty > 0 ||
     rCost.plywoodBoxTotalValue > 0;
 
   const hasPlyShutter =
@@ -335,6 +334,7 @@ export const CostCalculationSheet: React.FC<CostCalculationSheetProps> = ({
     pFrameHandle6 > 0 ||
     pFrameHandle9 > 0 ||
     (room.plywoodFrameOtherHardwareCost || 0) > 0 ||
+    pFrameAdhesiveQty > 0 ||
     rCost.plywoodFrameTotalValue > 0;
 
   const hasMdfBox =
